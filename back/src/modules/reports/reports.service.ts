@@ -10,83 +10,63 @@ export class ReportsService {
     const { startDate, endDate, typeMaintenance } = query;
 
     const clientId = 405;
-    
-    const result = await this.prismaService.$queryRawUnsafe(`
+    const result = await this.prismaService.$queryRaw
+    <Array<{
+      familia: string;
+      tempo_previsto_funcionamento: bigint;
+      tempo_manutencao: bigint;
+      paradas: bigint;
+      MTTR: number | null;
+      MTBF: number | null;
+      DF: number;
+    }>
+  >`
+    WITH tempo_previsto_tb AS (
       SELECT
-          fam.familia AS Familia,
-      
-          SUM(
-              TIMESTAMPDIFF(
-                  HOUR,
-                  CONCAT(et.data_programada, ' ', et.inicio),
-                  CONCAT(et.data_programada, ' ', et.termino)
-              )
-          ) AS tempo_prev,
-      
-          SUM(
-              TIMESTAMPDIFF(
-                  HOUR,
-                  ap.data_hora_stop,
-                  ap.data_hora_start
-              )
-          ) AS tempo_corretiva,
-      
-          COUNT(ap.id) AS Paradas,
-      
-          ROUND(
-              (
-                  (SUM(TIMESTAMPDIFF(HOUR, CONCAT(et.data_programada,' ',et.inicio), CONCAT(et.data_programada,' ',et.termino)))
-                  - SUM(TIMESTAMPDIFF(HOUR, ap.data_hora_stop, ap.data_hora_start)))
-                  /
-                  SUM(TIMESTAMPDIFF(HOUR, CONCAT(et.data_programada,' ',et.inicio), CONCAT(et.data_programada,' ',et.termino)))
-              ) * 100,
-          2) AS DF,
-      
-          ROUND(
-              (
-                  (SUM(TIMESTAMPDIFF(HOUR, CONCAT(et.data_programada,' ',et.inicio), CONCAT(et.data_programada,' ',et.termino)))
-                  - SUM(TIMESTAMPDIFF(HOUR, ap.data_hora_stop, ap.data_hora_start)))
-                  /
-                  IF(COUNT(ap.id)=0,1,COUNT(ap.id))
-              ),
-          2) AS MTBF,
-      
-          ROUND(
-              (
-                  SUM(TIMESTAMPDIFF(HOUR, ap.data_hora_stop, ap.data_hora_start))
-                  /
-                  IF(COUNT(ap.id)=0,1,COUNT(ap.id))
-              ),
-          2) AS MTTR
-      
-      FROM cadastro_de_familias_de_equipamento fam
-      
-      JOIN cadastro_de_equipamentos eq
-          ON eq.id_familia = fam.ID
-          AND eq.id_cliente = ?
-      
-      LEFT JOIN sofman_prospect_escala_trabalho et
-          ON et.id_equipamento = eq.ID
-          AND et.data_programada BETWEEN ? AND ?
-      
-      LEFT JOIN sofman_apontamento_paradas ap
-          ON ap.id_equipamento = eq.ID
-          AND ap.data_hora_stop BETWEEN ? AND ?
-      
-      LEFT JOIN controle_de_ordens_de_servico os
-          ON os.ID = ap.id_ordem_servico
-          AND os.ID_cliente = ?
-          ${typeMaintenance ? `AND os.tipo_manutencao = '${typeMaintenance}'` : ``}
-      
-      WHERE fam.ID_cliente = ?
-      
-      GROUP BY fam.familia
-      ORDER BY fam.familia;
-      `, clientId, startDate, endDate, startDate, endDate, clientId, clientId);
+        f.id AS familia_id,
+        f.familia AS familia,
+        SUM(TIMESTAMPDIFF(HOUR, e.inicio, e.termino)) AS tempo
+      FROM sofman_prospect_escala_trabalho e
+      INNER JOIN cadastro_de_equipamentos eq ON eq.id = e.id_equipamento
+      INNER JOIN cadastro_de_familias_de_equipamento f ON f.id = eq.id_familia
+      WHERE e.data_programada BETWEEN ${startDate} AND ${endDate}
+        AND eq.id_cliente = ${clientId}
+      GROUP BY f.id, f.familia
+    ),
+    tempo_manutencao_tb AS (
+      SELECT
+        f.id AS familia_id,
+        SUM(TIMESTAMPDIFF(HOUR, p.data_hora_stop, p.data_hora_start)) AS tempo_manutencao,
+        COUNT(p.id_ordem_servico) AS paradas
+      FROM sofman_apontamento_paradas p
+      INNER JOIN cadastro_de_equipamentos eq ON eq.id = p.id_equipamento
+      INNER JOIN cadastro_de_familias_de_equipamento f ON f.id = eq.id_familia
+      WHERE p.data_hora_stop BETWEEN ${startDate} AND ${endDate}
+        AND eq.id_cliente = ${clientId}
+      GROUP BY f.id
+    )
+    SELECT
+      tp.familia,
+      tp.tempo AS tempo_previsto_funcionamento,
+    IFNULL(tm.tempo_manutencao, 0) AS tempo_manutencao,
+    IFNULL(tm.paradas, 0) AS paradas,
+    IFNULL(tm.tempo_manutencao, 0) / IF(IFNULL(tm.paradas, 0) = 0, 1, paradas) AS MTTR,
+    (tp.tempo - IFNULL(tm.tempo_manutencao, 0))
+        / IF(IFNULL(tm.paradas, 0) = 0, 1, paradas) AS MTBF,
+    ((tp.tempo - IFNULL(tm.tempo_manutencao, 0))
+        / tp.tempo) * 100 AS DF
+    FROM tempo_previsto_tb tp
+    LEFT JOIN tempo_manutencao_tb tm ON tp.familia_id = tm.familia_id
+  `;
 
-    console.log(result);
-    return result;
-  }
+  // Converter BigInt para Number
+  return result.map(row => ({
+    ...row,
+    tempo_previsto_funcionamento: Number(row.tempo_previsto_funcionamento),
+    tempo_manutencao: Number(row.tempo_manutencao),
+    paradas: Number(row.paradas),
+  }));
+}
 }
 
 

@@ -10,7 +10,7 @@ const thirtyDaysAgo = () => {
 export const performanceIndicatorQuerySchema = z.object({
   startDate: z.coerce.date().default(thirtyDaysAgo), // default 30 dias atrás
   endDate: z.coerce.date().default(() => new Date()), // default hoje
-  typeMaintenance: z.enum(['preventive', 'corrective']),
+  typeMaintenance: z.string(),
 });
 
 export class PerformanceIndicatorQueryDto extends createZodDto(
