@@ -50,21 +50,28 @@ export class ReportsService {
       tp.tempo AS tempo_previsto_funcionamento,
     IFNULL(tm.tempo_manutencao, 0) AS tempo_manutencao,
     IFNULL(tm.paradas, 0) AS paradas,
-    IFNULL(tm.tempo_manutencao, 0) / IF(IFNULL(tm.paradas, 0) = 0, 1, paradas) AS MTTR,
-    (tp.tempo - IFNULL(tm.tempo_manutencao, 0))
-        / IF(IFNULL(tm.paradas, 0) = 0, 1, paradas) AS MTBF,
-    ((tp.tempo - IFNULL(tm.tempo_manutencao, 0))
-        / tp.tempo) * 100 AS DF
+    ROUND(
+      IFNULL(tm.tempo_manutencao, 0) / IF(IFNULL(tm.paradas, 0) = 0, 1, tm.paradas)
+      , 2) AS MTTR,
+    ROUND(
+      (tp.tempo - IFNULL(tm.tempo_manutencao, 0))
+      / IF(IFNULL(tm.paradas, 0) = 0, 1, paradas), 
+      2) AS MTBF,
+    ROUND(
+      ((tp.tempo - IFNULL(tm.tempo_manutencao, 0))
+        / tp.tempo) * 100, 2) AS DF
     FROM tempo_previsto_tb tp
     LEFT JOIN tempo_manutencao_tb tm ON tp.familia_id = tm.familia_id
   `;
 
-  // Converter BigInt para Number
   return result.map(row => ({
     ...row,
     tempo_previsto_funcionamento: Number(row.tempo_previsto_funcionamento),
     tempo_manutencao: Number(row.tempo_manutencao),
     paradas: Number(row.paradas),
+    MTTR: Number(row.MTTR),
+    MTBF: Number(row.MTBF),
+    DF: Number(row.DF),
   }));
 }
 }
