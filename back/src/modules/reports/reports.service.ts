@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PerformanceIndicatorQueryDto } from './dto/GetPerformanceIndicatorQueryDto';
+import { Prisma } from 'generated/prisma/client';
 import { PrismaService } from 'src/prisma.service';
 
 @Injectable()
@@ -9,18 +10,13 @@ export class ReportsService {
   async getPerformanceIndicator(query: PerformanceIndicatorQueryDto) {
     const { startDate, endDate, typeMaintenance } = query;
 
+    const typeMaintenanceCondition = typeMaintenance.length > 0
+      ? Prisma.sql`AND os.tipo_manutencao IN (${Prisma.join(typeMaintenance)})`
+      : Prisma.empty;
+
     const clientId = 405;
-    const result = await this.prismaService.$queryRaw
-    <Array<{
-      familia: string;
-      tempo_previsto_funcionamento: bigint;
-      tempo_manutencao: bigint;
-      paradas: bigint;
-      MTTR: number | null;
-      MTBF: number | null;
-      DF: number;
-    }>
-  >`
+
+    const performanceIndicatorQuery = Prisma.sql`
     WITH tempo_previsto_tb AS (
       SELECT
         f.id AS familia_id,
@@ -39,10 +35,12 @@ export class ReportsService {
         SUM(TIMESTAMPDIFF(HOUR, p.data_hora_stop, p.data_hora_start)) AS tempo_manutencao,
         COUNT(p.id_ordem_servico) AS paradas
       FROM sofman_apontamento_paradas p
+      INNER JOIN controle_de_ordens_de_servico os ON os.id = p.id_ordem_servico
       INNER JOIN cadastro_de_equipamentos eq ON eq.id = p.id_equipamento
       INNER JOIN cadastro_de_familias_de_equipamento f ON f.id = eq.id_familia
       WHERE p.data_hora_stop BETWEEN ${startDate} AND ${endDate}
         AND eq.id_cliente = ${clientId}
+        ${typeMaintenanceCondition}
       GROUP BY f.id
     )
     SELECT
@@ -63,6 +61,18 @@ export class ReportsService {
     FROM tempo_previsto_tb tp
     LEFT JOIN tempo_manutencao_tb tm ON tp.familia_id = tm.familia_id
   `;
+
+  const result = await this.prismaService.$queryRaw
+    <Array<{
+      familia: string;
+      tempo_previsto_funcionamento: bigint;
+      tempo_manutencao: bigint;
+      paradas: bigint;
+      MTTR: number | null;
+      MTBF: number | null;
+      DF: number;
+    }>
+  >(performanceIndicatorQuery);
 
   return result.map(row => ({
     ...row,
