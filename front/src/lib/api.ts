@@ -1,5 +1,16 @@
 import axios from 'axios'
 
 export const api = axios.create({
-  baseURL: 'http://localhost:3000', // Adjust if backend runs on different port
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
+})
+
+// Add token to requests if available
+api.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+  }
+  return config
 })
