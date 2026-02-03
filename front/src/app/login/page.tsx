@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api'
 import { isAuthenticated } from '@/lib/auth'
+import { translateError } from '@/lib/error-translations'
 
 export default function LoginPage() {
   const router = useRouter()
@@ -42,9 +43,8 @@ export default function LoginPage() {
         setError('Erro ao fazer login. Verifique suas credenciais.')
       }
     } catch (err: any) {
-      setError(
-        err.response?.data?.message || 'Erro ao fazer login. Verifique suas credenciais.'
-      )
+      const rawMessage = err.response?.data?.message || err.message || 'Erro ao fazer login. Verifique suas credenciais.'
+      setError(translateError(rawMessage))
     } finally {
       setLoading(false)
     }

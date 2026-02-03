@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import { useEffect, useState, useImperativeHandle, forwardRef } from 'react'
 import { ArrowUpDown, Loader2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 import { exportToExcel } from '@/lib/excel-export'
+import { translateError } from '@/lib/error-translations'
 import {
   Table,
   TableBody,
@@ -70,13 +71,15 @@ export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridR
       if (response.data.success && response.data.data) {
         setData(response.data.data)
       } else {
-        console.error('Erro na resposta:', response.data.message || 'Resposta inválida')
+        const errorMsg = translateError(response.data.message || 'Resposta inválida')
+        console.error('Erro na resposta:', errorMsg)
         setData([])
       }
     } catch (error: any) {
       console.error('Erro ao buscar dados:', error)
-      // Extract error message from new format
-      const errorMessage = error.response?.data?.message || error.message || 'Erro ao buscar dados'
+      // Extract error message from new format and translate
+      const rawMessage = error.response?.data?.message || error.message || 'Erro ao buscar dados'
+      const errorMessage = translateError(rawMessage)
       console.error('Mensagem de erro:', errorMessage)
       // Usar dados mock para demonstração em caso de erro
       const { mockPerformanceData } = await import('@/lib/mock-data')
