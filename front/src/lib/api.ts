@@ -16,10 +16,14 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Handle 401 responses (unauthorized) - redirect to login
+// Handle responses and errors with new format
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Response is already in the format { success, data, ... }
+    return response
+  },
   (error) => {
+    // Handle 401 responses (unauthorized) - redirect to login
     if (error.response?.status === 401 && typeof window !== 'undefined') {
       clearAuth()
       // Only redirect if we're not already on the login page
@@ -27,6 +31,13 @@ api.interceptors.response.use(
         window.location.href = '/login'
       }
     }
+    
+    // The error response from backend is now in format { success: false, data: null, message, statusCode }
+    // Extract message from the new format if available
+    if (error.response?.data?.message) {
+      error.message = error.response.data.message
+    }
+    
     return Promise.reject(error)
   }
 )

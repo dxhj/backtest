@@ -50,6 +50,8 @@ export function MaintenancePerformanceGrid() {
       const response = await api.get<{
         success: boolean
         data: PerformanceManutencao[]
+        message?: string
+        statusCode?: number
       }>('/maintenance/reports/performance-indicator', {
         params: {
           startDate: filters.startDate,
@@ -57,10 +59,19 @@ export function MaintenancePerformanceGrid() {
           typeMaintenance: filters.typeMaintenance,
         },
       })
-      setData(response.data.data || [])
-    } catch (error) {
+      
+      if (response.data.success && response.data.data) {
+        setData(response.data.data)
+      } else {
+        console.error('Erro na resposta:', response.data.message || 'Resposta inválida')
+        setData([])
+      }
+    } catch (error: any) {
       console.error('Erro ao buscar dados:', error)
-      // Usar dados mock para demonstração
+      // Extract error message from new format
+      const errorMessage = error.response?.data?.message || error.message || 'Erro ao buscar dados'
+      console.error('Mensagem de erro:', errorMessage)
+      // Usar dados mock para demonstração em caso de erro
       const { mockPerformanceData } = await import('@/lib/mock-data')
       setData(mockPerformanceData)
     } finally {

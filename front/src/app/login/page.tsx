@@ -27,14 +27,19 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const response = await api.post('/auth/login', {
+      const response = await api.post<{
+        success: boolean
+        data: { access_token: string }
+      }>('/auth/login', {
         email,
         password,
       })
 
-      if (response.data.access_token) {
-        localStorage.setItem('token', response.data.access_token)
+      if (response.data.success && response.data.data?.access_token) {
+        localStorage.setItem('token', response.data.data.access_token)
         router.push('/')
+      } else {
+        setError('Erro ao fazer login. Verifique suas credenciais.')
       }
     } catch (err: any) {
       setError(
