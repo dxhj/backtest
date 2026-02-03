@@ -47,7 +47,7 @@ export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridR
   const [filters, setFilters] = useState({
     startDate: dayjs().subtract(30, 'days').format('YYYY-MM-DD'),
     endDate: dayjs().format('YYYY-MM-DD'),
-    typeMaintenance: '',
+    typeMaintenance: [] as number[],
   })
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(10)
@@ -66,8 +66,8 @@ export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridR
         params.endDate = filters.endDate
       }
       
-      if (filters.typeMaintenance && filters.typeMaintenance.trim() !== '') {
-        params.typeMaintenance = filters.typeMaintenance
+      if (filters.typeMaintenance && filters.typeMaintenance.length > 0) {
+        params.typeMaintenance = filters.typeMaintenance.join(',')
       }
 
       const response = await api.get<{
@@ -113,6 +113,22 @@ export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridR
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleTypeMaintenanceChange = (typeId: number, checked: boolean) => {
+    setFilters((prev) => {
+      if (checked) {
+        return {
+          ...prev,
+          typeMaintenance: [...prev.typeMaintenance, typeId],
+        }
+      } else {
+        return {
+          ...prev,
+          typeMaintenance: prev.typeMaintenance.filter((id) => id !== typeId),
+        }
+      }
+    })
   }
 
   // Filtro global: busca em todas as colunas
@@ -251,6 +267,32 @@ export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridR
               className="h-10 w-44 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
             />
           </div>
+
+          {/* Filtro de Tipo de Manutenção */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Tipo de Manutenção</label>
+            <div className="flex gap-4 items-center h-10 px-3 border border-gray-300 rounded-md bg-white">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={filters.typeMaintenance.includes(6073)}
+                  onChange={(e) => handleTypeMaintenanceChange(6073, e.target.checked)}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <span className="text-sm text-gray-700">Preventiva (6073)</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={filters.typeMaintenance.includes(1)}
+                  onChange={(e) => handleTypeMaintenanceChange(1, e.target.checked)}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <span className="text-sm text-gray-700">Corretiva (1)</span>
+              </label>
+            </div>
+          </div>
+
           <div>
             <Button 
               onClick={fetchData} 
