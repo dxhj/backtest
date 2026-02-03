@@ -81,9 +81,8 @@ export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridR
       const rawMessage = error.response?.data?.message || error.message || 'Erro ao buscar dados'
       const errorMessage = translateError(rawMessage)
       console.error('Mensagem de erro:', errorMessage)
-      // Usar dados mock para demonstração em caso de erro
-      const { mockPerformanceData } = await import('@/lib/mock-data')
-      setData(mockPerformanceData)
+      // Em caso de erro, definir dados vazios
+      setData([])
     } finally {
       setLoading(false)
     }
