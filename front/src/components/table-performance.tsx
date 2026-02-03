@@ -3,7 +3,7 @@
 import { api } from '@/lib/api'
 import dayjs from 'dayjs'
 import { useEffect, useState } from 'react'
-import { ArrowUpDown, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
+import { ArrowUpDown, Loader2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   Table,
   TableBody,
@@ -43,6 +43,8 @@ export function MaintenancePerformanceGrid() {
     endDate: dayjs().format('YYYY-MM-DD'),
     typeMaintenance: '',
   })
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
 
   const fetchData = async () => {
     setLoading(true)
@@ -126,6 +128,29 @@ export function MaintenancePerformanceGrid() {
     }
     return 0
   })
+
+  // Pagination calculations
+  const totalPages = Math.ceil(sortedData.length / itemsPerPage) || 1
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedData = sortedData.slice(startIndex, endIndex)
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [globalFilter, filters, sortConfig])
+
+  // Reset to page 1 when items per page changes
+  const handleItemsPerPageChange = (value: string) => {
+    setItemsPerPage(Number(value))
+    setCurrentPage(1)
+  }
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage)
+    }
+  }
 
   const SortButton = ({
     column,
@@ -257,7 +282,7 @@ export function MaintenancePerformanceGrid() {
                 </TableCell>
               </TableRow>
             ) : (
-              sortedData.map((row, index) => (
+              paginatedData.map((row, index) => (
                 <TableRow 
                   key={index} 
                   className="hover:bg-blue-50/50 transition-colors duration-150 border-b border-gray-100"
@@ -317,17 +342,43 @@ export function MaintenancePerformanceGrid() {
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
             <span className="text-gray-500">Linhas por página</span>
-            <select className="border border-gray-300 rounded-md px-3 py-1.5 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white">
-              <option>10</option>
-              <option>25</option>
-              <option>50</option>
-              <option>100</option>
+            <select 
+              value={itemsPerPage}
+              onChange={(e) => handleItemsPerPageChange(e.target.value)}
+              className="border border-gray-300 rounded-md px-3 py-1.5 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white cursor-pointer"
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
             </select>
           </div>
-          <span className="text-gray-500">
-            Página <span className="font-semibold text-gray-700">1</span> de{' '}
-            <span className="font-semibold text-gray-700">{Math.ceil(sortedData.length / 10) || 0}</span>
-          </span>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="h-8 w-8 p-0 border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-gray-500 min-w-[100px] text-center">
+                Página <span className="font-semibold text-gray-700">{currentPage}</span> de{' '}
+                <span className="font-semibold text-gray-700">{totalPages}</span>
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="h-8 w-8 p-0 border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
