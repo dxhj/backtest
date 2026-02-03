@@ -1,12 +1,21 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { Button } from './ui/button'
-import { FileSpreadsheet } from 'lucide-react'
+import { FileSpreadsheet, LogOut } from 'lucide-react'
+import { clearAuth } from '@/lib/auth'
 
 export function Header() {
+  const router = useRouter()
+
   const handleExportExcel = () => {
     // Funcionalidade de exportação para Excel
     alert('Exportar para Excel')
+  }
+
+  const handleLogout = () => {
+    clearAuth()
+    router.push('/login')
   }
 
   return (
@@ -15,14 +24,24 @@ export function Header() {
         <div className="h-8 w-1 bg-blue-600 rounded-full"></div>
         <h1 className="text-2xl font-bold text-gray-900">Performance Manutenção</h1>
       </div>
-      <Button
-        onClick={handleExportExcel}
-        variant="outline"
-        className="gap-2 font-medium hover:bg-green-50 hover:text-green-700 hover:border-green-300 transition-colors"
-      >
-        <FileSpreadsheet className="h-4 w-4" />
-        Exportar Excel
-      </Button>
+      <div className="flex items-center gap-3">
+        <Button
+          onClick={handleExportExcel}
+          variant="outline"
+          className="gap-2 font-medium hover:bg-green-50 hover:text-green-700 hover:border-green-300 transition-colors"
+        >
+          <FileSpreadsheet className="h-4 w-4" />
+          Exportar Excel
+        </Button>
+        <Button
+          onClick={handleLogout}
+          variant="outline"
+          className="gap-2 font-medium hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
+        >
+          <LogOut className="h-4 w-4" />
+          Sair
+        </Button>
+      </div>
     </header>
   )
 }

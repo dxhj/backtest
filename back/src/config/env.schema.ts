@@ -12,6 +12,9 @@ const envSchema = z.object({
   VERSION: z.string().default('1'),
   // Database Configuration
   DATABASE_URL: z.string().url('DATABASE_URL deve ser uma URL válida'),
+  // JWT Configuration
+  JWT_SECRET: z.string().min(5, 'JWT_SECRET deve ter pelo menos 5 caracteres'),
+  JWT_EXPIRES_IN: z.string().default('1d'),
 });
 
 export type EnvSchema = z.infer<typeof envSchema>;
