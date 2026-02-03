@@ -10,7 +10,7 @@ import { UserModule } from '../user/user.module';
   imports: [
     UserModule,
     JwtModule.registerAsync({
-      imports: [ConfigModule],
+      imports: [ConfigModule, UserModule],
       useFactory: (configService: ConfigService): JwtModuleOptions => {
         const secret = configService.get<string>('JWT_SECRET');
         const expiresIn = configService.get<string>('JWT_EXPIRES_IN') || '1d';
@@ -31,7 +31,7 @@ import { UserModule } from '../user/user.module';
   ],
   providers: [AuthService],
   controllers: [AuthController],
-  exports: [AuthService, JwtModule],
+  exports: [AuthService, JwtModule, UserModule],
 })
 export class AuthModule {}
 

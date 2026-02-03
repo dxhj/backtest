@@ -7,10 +7,14 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
+import { User } from '../user/user.entity';
+import { UserService } from '../user/user.service';
 
 export interface AuthenticatedRequest extends Request {
-  user: {
-    id: number;
+  user: User | undefined;
+
+  payload: {  
+    user_id: number;
     email: string;
     sub: string;
     name: string;
@@ -25,6 +29,7 @@ export class AuthGuard implements CanActivate {
   constructor(
     private jwtService: JwtService,
     private configService: ConfigService,
+    private userService: UserService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -44,7 +49,8 @@ export class AuthGuard implements CanActivate {
         secret,
       });
       // Attach user payload to request object for use in route handlers
-      request.user = { id: Number(payload.sub), ...payload };
+      request.payload = { user_id: Number(payload.sub), ...payload };
+      request.user = await this.userService.findById(request.payload.user_id);
     } catch {
       throw new UnauthorizedException('Invalid token');
     }
