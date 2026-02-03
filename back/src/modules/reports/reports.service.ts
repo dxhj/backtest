@@ -7,14 +7,14 @@ import { PrismaService } from 'src/prisma.service';
 export class ReportsService {
   constructor(private readonly prismaService: PrismaService) {}
   
-  async getPerformanceIndicator(query: PerformanceIndicatorQueryDto) {
+  async getPerformanceIndicator(user: any, query: PerformanceIndicatorQueryDto) {
     const { startDate, endDate, typeMaintenance } = query;
 
     const typeMaintenanceCondition = typeMaintenance.length > 0
       ? Prisma.sql`AND os.tipo_manutencao IN (${Prisma.join(typeMaintenance)})`
       : Prisma.empty;
 
-    const clientId = 405;
+    const clientId = user.id;
 
     const performanceIndicatorQuery = Prisma.sql`
     WITH tempo_previsto_tb AS (

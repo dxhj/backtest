@@ -10,6 +10,7 @@ import { Request } from 'express';
 
 export interface AuthenticatedRequest extends Request {
   user: {
+    id: number;
     email: string;
     sub: string;
     name: string;
@@ -43,7 +44,7 @@ export class AuthGuard implements CanActivate {
         secret,
       });
       // Attach user payload to request object for use in route handlers
-      request.user = payload;
+      request.user = { id: Number(payload.sub), ...payload };
     } catch {
       throw new UnauthorizedException('Invalid token');
     }
