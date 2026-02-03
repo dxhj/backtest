@@ -2,8 +2,9 @@
 
 import { api } from '@/lib/api'
 import dayjs from 'dayjs'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useImperativeHandle, forwardRef } from 'react'
 import { ArrowUpDown, Loader2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
+import { exportToExcel } from '@/lib/excel-export'
 import {
   Table,
   TableBody,
@@ -30,7 +31,11 @@ type SortConfig = {
   direction: 'asc' | 'desc'
 }
 
-export function MaintenancePerformanceGrid() {
+export interface MaintenancePerformanceGridRef {
+  exportToExcel: () => void
+}
+
+export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridRef>((props, ref) => {
   const [data, setData] = useState<PerformanceManutencao[]>([])
   const [loading, setLoading] = useState(false)
   const [sortConfig, setSortConfig] = useState<SortConfig>({
@@ -151,6 +156,20 @@ export function MaintenancePerformanceGrid() {
       setCurrentPage(newPage)
     }
   }
+
+  // Export function that exports the filtered and sorted data
+  const handleExportExcel = () => {
+    if (sortedData.length === 0) {
+      alert('Não há dados para exportar')
+      return
+    }
+    exportToExcel(sortedData, 'performance-manutencao')
+  }
+
+  // Expose export function via ref
+  useImperativeHandle(ref, () => ({
+    exportToExcel: handleExportExcel,
+  }))
 
   const SortButton = ({
     column,
@@ -383,4 +402,6 @@ export function MaintenancePerformanceGrid() {
       </div>
     </div>
   )
-}
+})
+
+MaintenancePerformanceGrid.displayName = 'MaintenancePerformanceGrid'

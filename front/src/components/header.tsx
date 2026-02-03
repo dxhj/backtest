@@ -5,12 +5,19 @@ import { Button } from './ui/button'
 import { FileSpreadsheet, LogOut } from 'lucide-react'
 import { clearAuth } from '@/lib/auth'
 
-export function Header() {
+interface HeaderProps {
+  onExportExcel?: () => void
+}
+
+export function Header({ onExportExcel }: HeaderProps) {
   const router = useRouter()
 
   const handleExportExcel = () => {
-    // Funcionalidade de exportação para Excel
-    alert('Exportar para Excel')
+    if (onExportExcel) {
+      onExportExcel()
+    } else {
+      alert('Funcionalidade de exportação não disponível')
+    }
   }
 
   const handleLogout = () => {
