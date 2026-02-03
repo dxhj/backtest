@@ -6,6 +6,7 @@ import { validateEnv } from './config/env.schema';
 import { APP_PIPE, APP_INTERCEPTOR } from '@nestjs/core';
 import { ZodValidationPipe, ZodSerializerInterceptor } from 'nestjs-zod';
 import { ReportsModule } from './modules/reports/reports.module';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { ReportsModule } from './modules/reports/reports.module';
       isGlobal: true, // configuração de variáveis de ambiente globais através do ConfigService
       validate: validateEnv
     }),
+    AuthModule,
     ReportsModule
   ],
   controllers: [AppController],

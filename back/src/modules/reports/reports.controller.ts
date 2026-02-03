@@ -1,8 +1,10 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { ReportsService } from './reports.service';
 import { PerformanceIndicatorQueryDto } from './dto/GetPerformanceIndicatorQueryDto';
+import { AuthGuard } from '../auth/auth.guard';
 
 @Controller('maintenance/reports')
+@UseGuards(AuthGuard)
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}
 
