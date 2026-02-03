@@ -27,7 +27,7 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const response = await api.post('/login', {
+      const response = await api.post('/auth/login', {
         email,
         password,
       })
