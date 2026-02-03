@@ -55,17 +55,28 @@ export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridR
   const fetchData = async () => {
     setLoading(true)
     try {
+      // Construir parâmetros apenas com valores não vazios
+      const params: Record<string, string> = {}
+      
+      if (filters.startDate && filters.startDate.trim() !== '') {
+        params.startDate = filters.startDate
+      }
+      
+      if (filters.endDate && filters.endDate.trim() !== '') {
+        params.endDate = filters.endDate
+      }
+      
+      if (filters.typeMaintenance && filters.typeMaintenance.trim() !== '') {
+        params.typeMaintenance = filters.typeMaintenance
+      }
+
       const response = await api.get<{
         success: boolean
         data: PerformanceManutencao[]
         message?: string
         statusCode?: number
       }>('/maintenance/reports/performance-indicator', {
-        params: {
-          startDate: filters.startDate,
-          endDate: filters.endDate,
-          typeMaintenance: filters.typeMaintenance,
-        },
+        params,
       })
       
       if (response.data.success && response.data.data) {
