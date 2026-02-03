@@ -33,7 +33,8 @@ export class ReportsService {
       SELECT
         f.id AS familia_id,
         SUM(TIMESTAMPDIFF(HOUR, p.data_hora_stop, p.data_hora_start)) AS tempo_manutencao,
-        COUNT(p.id_ordem_servico) AS paradas
+        COUNT(p.id_ordem_servico) AS paradas,
+        os.tipo_manutencao AS tipo_manutencao
       FROM sofman_apontamento_paradas p
       INNER JOIN controle_de_ordens_de_servico os ON os.id = p.id_ordem_servico
       INNER JOIN cadastro_de_equipamentos eq ON eq.id = p.id_equipamento
@@ -48,6 +49,7 @@ export class ReportsService {
       tp.tempo AS tempo_previsto_funcionamento,
     IFNULL(tm.tempo_manutencao, 0) AS tempo_manutencao,
     IFNULL(tm.paradas, 0) AS paradas,
+    tm.tipo_manutencao AS tipo_manutencao,
     ROUND(
       IFNULL(tm.tempo_manutencao, 0) / IF(IFNULL(tm.paradas, 0) = 0, 1, tm.paradas)
       , 2) AS MTTR,
