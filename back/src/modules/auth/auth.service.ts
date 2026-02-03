@@ -1,48 +1,17 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-
-interface MockUser {
-  id: number;
-  email: string;
-  password: string;
-  name: string;
-  role?: string;
-}
+import { UserService } from '../user/user.service';
 
 @Injectable()
 export class AuthService {
-  // Mocked user data
-  private readonly mockUsers: MockUser[] = [
-    {
-      id: 405,
-      email: 'usuario@dominio.com.br',
-      password: '123456',
-      name: 'Usuário Teste',
-      role: 'admin',
-    },
-    {
-      id: 2,
-      email: 'admin@dominio.com.br',
-      password: 'admin123',
-      name: 'Administrador',
-      role: 'admin',
-    },
-    {
-      id: 3,
-      email: 'test@example.com',
-      password: 'test123',
-      name: 'Test User',
-      role: 'user',
-    },
-  ];
-
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private jwtService: JwtService,
+    private userService: UserService,
+  ) {}
 
   async login(email: string, password: string): Promise<{ access_token: string }> {
-    // Find user in mocked data
-    const user = this.mockUsers.find(
-      (u) => u.email === email && u.password === password,
-    );
+    // Find user using user service
+    const user = await this.userService.findByEmailAndPassword(email, password);
 
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
