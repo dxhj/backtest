@@ -20,7 +20,7 @@ export class ReportsService {
     WITH tempo_previsto_tb AS (
       SELECT
         f.id AS familia_id,
-        f.familia AS familia,
+        f.familia AS Familia,
         SUM(TIMESTAMPDIFF(HOUR, e.inicio, e.termino)) AS tempo
       FROM sofman_prospect_escala_trabalho e
       INNER JOIN cadastro_de_equipamentos eq ON eq.id = e.id_equipamento
@@ -33,7 +33,7 @@ export class ReportsService {
       SELECT
         f.id AS familia_id,
         SUM(TIMESTAMPDIFF(HOUR, p.data_hora_stop, p.data_hora_start)) AS tempo_manutencao,
-        COUNT(p.id_ordem_servico) AS paradas,
+        COUNT(p.id_ordem_servico) AS Paradas,
         os.tipo_manutencao AS tipo_manutencao
       FROM sofman_apontamento_paradas p
       INNER JOIN controle_de_ordens_de_servico os ON os.id = p.id_ordem_servico
@@ -45,10 +45,10 @@ export class ReportsService {
       GROUP BY f.id
     )
     SELECT
-      tp.familia,
+      tp.Familia,
       tp.tempo AS tempo_previsto_funcionamento,
     IFNULL(tm.tempo_manutencao, 0) AS tempo_manutencao,
-    IFNULL(tm.paradas, 0) AS paradas,
+    IFNULL(tm.paradas, 0) AS Paradas,
     tm.tipo_manutencao AS tipo_manutencao,
     ROUND(
       IFNULL(tm.tempo_manutencao, 0) / IF(IFNULL(tm.paradas, 0) = 0, 1, tm.paradas)
@@ -66,21 +66,35 @@ export class ReportsService {
 
   const result = await this.prismaService.$queryRaw
     <Array<{
-      familia: string;
+      Familia: string;
       tempo_previsto_funcionamento: bigint;
       tempo_manutencao: bigint;
-      paradas: bigint;
+      Paradas: bigint;
       MTTR: number | null;
       MTBF: number | null;
       DF: number;
     }>
   >(performanceIndicatorQuery);
 
+  // Utilizando Familia e Paradas -- não familia and paradas. O porquê, eu não sei exatamente.
+  // Pode ser algum response antigo. De qualquer forma, estou seguindo o padrão do teste.
+  /*
+    {
+      "Familia": "COMPRESSORES", <-----
+      "DF": 85.50,
+      "MTBF": 120.5,
+      "MTTR": 4.2,
+      "Paradas": 15, <-----
+      "tempo_prev": 1800,
+      "tempo_corretiva": 63
+    },
+  */
   return result.map(row => ({
     ...row,
-    tempo_previsto_funcionamento: Number(row.tempo_previsto_funcionamento),
-    tempo_manutencao: Number(row.tempo_manutencao),
-    paradas: Number(row.paradas),
+    'Familia': row.Familia,
+    tempo_prev: Number(row.tempo_previsto_funcionamento),
+    tempo_corretiva: Number(row.tempo_manutencao),
+    'Paradas': Number(row.Paradas),
     MTTR: Number(row.MTTR),
     MTBF: Number(row.MTBF),
     DF: Number(row.DF),
