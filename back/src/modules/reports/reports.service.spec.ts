@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ReportsService } from './reports.service';
-import { PrismaService } from 'src/prisma.service';
+import { PrismaService } from 'src/database/prisma.service';
 import { PerformanceIndicatorQueryDto } from './dto/GetPerformanceIndicatorQueryDto';
 import { prismaMock } from '../../test-helpers/prisma-mock';
 
