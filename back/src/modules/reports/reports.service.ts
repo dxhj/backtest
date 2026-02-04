@@ -2,12 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { PerformanceIndicatorQueryDto } from './dto/GetPerformanceIndicatorQueryDto';
 import { Prisma } from 'generated/prisma/client';
 import { PrismaService } from 'src/database/prisma.service';
+import { User } from '../user/user.entity';
 
 @Injectable()
 export class ReportsService {
   constructor(private readonly prismaService: PrismaService) {}
   
-  async getPerformanceIndicator(user: any, query: PerformanceIndicatorQueryDto) {
+  async getPerformanceIndicator(user: User, query: PerformanceIndicatorQueryDto) {
     const { startDate, endDate, typeMaintenance } = query;
 
     const typeMaintenanceCondition = typeMaintenance.length > 0
