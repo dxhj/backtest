@@ -11,8 +11,8 @@ export const performanceIndicatorQuerySchema = z.object({
   startDate: z.coerce.date().default(thirtyDaysAgo), // default 30 dias atrás
   endDate: z.coerce.date().default(() => new Date()), // default hoje
   typeMaintenance: z.string().transform(
-    (val) => val.split(',').map((id) => Number(id.trim()))
-  ).pipe(z.number().array()).default([]) // array de números inteiros
+    (val) => val ? val.split(',').map((id) => Number(id.trim())) : [])
+    .default([]) // array de números inteiros
 });
 
 export class PerformanceIndicatorQueryDto extends createZodDto(

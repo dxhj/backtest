@@ -2,8 +2,10 @@
 
 import { api } from '@/lib/api'
 import dayjs from 'dayjs'
-import { useEffect, useState } from 'react'
-import { ArrowUpDown, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
+import { useEffect, useState, useImperativeHandle, forwardRef } from 'react'
+import { ArrowUpDown, Loader2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from 'lucide-react'
+import { exportToExcel } from '@/lib/excel-export'
+import { translateError } from '@/lib/error-translations'
 import {
   Table,
   TableBody,
@@ -30,7 +32,11 @@ type SortConfig = {
   direction: 'asc' | 'desc'
 }
 
-export function MaintenancePerformanceGrid() {
+export interface MaintenancePerformanceGridRef {
+  exportToExcel: () => void
+}
+
+export const MaintenancePerformanceGrid = forwardRef<MaintenancePerformanceGridRef>((props, ref) => {
   const [data, setData] = useState<PerformanceManutencao[]>([])
   const [loading, setLoading] = useState(false)
   const [sortConfig, setSortConfig] = useState<SortConfig>({
@@ -41,28 +47,53 @@ export function MaintenancePerformanceGrid() {
   const [filters, setFilters] = useState({
     startDate: dayjs().subtract(30, 'days').format('YYYY-MM-DD'),
     endDate: dayjs().format('YYYY-MM-DD'),
-    typeMaintenance: '',
+    typeMaintenance: [] as number[],
   })
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
 
   const fetchData = async () => {
     setLoading(true)
     try {
+      // Construir parâmetros apenas com valores não vazios
+      const params: Record<string, string> = {}
+      
+      if (filters.startDate && filters.startDate.trim() !== '') {
+        params.startDate = filters.startDate
+      }
+      
+      if (filters.endDate && filters.endDate.trim() !== '') {
+        params.endDate = filters.endDate
+      }
+      
+      if (filters.typeMaintenance && filters.typeMaintenance.length > 0) {
+        params.typeMaintenance = filters.typeMaintenance.join(',')
+      }
+
       const response = await api.get<{
         success: boolean
         data: PerformanceManutencao[]
+        message?: string
+        statusCode?: number
       }>('/maintenance/reports/performance-indicator', {
-        params: {
-          startDate: filters.startDate,
-          endDate: filters.endDate,
-          typeMaintenance: filters.typeMaintenance,
-        },
+        params,
       })
-      setData(response.data.data || [])
-    } catch (error) {
+      
+      if (response.data.success && response.data.data) {
+        setData(response.data.data)
+      } else {
+        const errorMsg = translateError(response.data.message || 'Resposta inválida')
+        console.error('Erro na resposta:', errorMsg)
+        setData([])
+      }
+    } catch (error: any) {
       console.error('Erro ao buscar dados:', error)
-      // Usar dados mock para demonstração
-      const { mockPerformanceData } = await import('@/lib/mock-data')
-      setData(mockPerformanceData)
+      // Extract error message from new format and translate
+      const rawMessage = error.response?.data?.message || error.message || 'Erro ao buscar dados'
+      const errorMessage = translateError(rawMessage)
+      console.error('Mensagem de erro:', errorMessage)
+      // Em caso de erro, definir dados vazios
+      setData([])
     } finally {
       setLoading(false)
     }
@@ -82,6 +113,22 @@ export function MaintenancePerformanceGrid() {
 
   const handleFilterChange = (key: string, value: string) => {
     setFilters((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleTypeMaintenanceChange = (typeId: number, checked: boolean) => {
+    setFilters((prev) => {
+      if (checked) {
+        return {
+          ...prev,
+          typeMaintenance: [...prev.typeMaintenance, typeId],
+        }
+      } else {
+        return {
+          ...prev,
+          typeMaintenance: prev.typeMaintenance.filter((id) => id !== typeId),
+        }
+      }
+    })
   }
 
   // Filtro global: busca em todas as colunas
@@ -115,6 +162,43 @@ export function MaintenancePerformanceGrid() {
     }
     return 0
   })
+
+  // Pagination calculations
+  const totalPages = Math.ceil(sortedData.length / itemsPerPage) || 1
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedData = sortedData.slice(startIndex, endIndex)
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [globalFilter, filters, sortConfig])
+
+  // Reset to page 1 when items per page changes
+  const handleItemsPerPageChange = (value: string) => {
+    setItemsPerPage(Number(value))
+    setCurrentPage(1)
+  }
+
+  const handlePageChange = (newPage: number) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage)
+    }
+  }
+
+  // Export function that exports the filtered and sorted data
+  const handleExportExcel = () => {
+    if (sortedData.length === 0) {
+      alert('Não há dados para exportar')
+      return
+    }
+    exportToExcel(sortedData, 'performance-manutencao')
+  }
+
+  // Expose export function via ref
+  useImperativeHandle(ref, () => ({
+    exportToExcel: handleExportExcel,
+  }))
 
   const SortButton = ({
     column,
@@ -183,6 +267,32 @@ export function MaintenancePerformanceGrid() {
               className="h-10 w-44 border-gray-300 focus:border-blue-500 focus:ring-blue-500"
             />
           </div>
+
+          {/* Filtro de Tipo de Manutenção */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-semibold text-gray-600 uppercase tracking-wide">Tipo de Manutenção</label>
+            <div className="flex gap-4 items-center h-10 px-3 border border-gray-300 rounded-md bg-white">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={filters.typeMaintenance.includes(6073)}
+                  onChange={(e) => handleTypeMaintenanceChange(6073, e.target.checked)}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <span className="text-sm text-gray-700">Preventiva (6073)</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={filters.typeMaintenance.includes(1)}
+                  onChange={(e) => handleTypeMaintenanceChange(1, e.target.checked)}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <span className="text-sm text-gray-700">Corretiva (1)</span>
+              </label>
+            </div>
+          </div>
+
           <div>
             <Button 
               onClick={fetchData} 
@@ -246,7 +356,7 @@ export function MaintenancePerformanceGrid() {
                 </TableCell>
               </TableRow>
             ) : (
-              sortedData.map((row, index) => (
+              paginatedData.map((row, index) => (
                 <TableRow 
                   key={index} 
                   className="hover:bg-blue-50/50 transition-colors duration-150 border-b border-gray-100"
@@ -306,19 +416,47 @@ export function MaintenancePerformanceGrid() {
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
             <span className="text-gray-500">Linhas por página</span>
-            <select className="border border-gray-300 rounded-md px-3 py-1.5 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white">
-              <option>10</option>
-              <option>25</option>
-              <option>50</option>
-              <option>100</option>
+            <select 
+              value={itemsPerPage}
+              onChange={(e) => handleItemsPerPageChange(e.target.value)}
+              className="border border-gray-300 rounded-md px-3 py-1.5 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-white cursor-pointer"
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
             </select>
           </div>
-          <span className="text-gray-500">
-            Página <span className="font-semibold text-gray-700">1</span> de{' '}
-            <span className="font-semibold text-gray-700">{Math.ceil(sortedData.length / 10) || 0}</span>
-          </span>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="h-8 w-8 p-0 border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="text-gray-500 min-w-[100px] text-center">
+                Página <span className="font-semibold text-gray-700">{currentPage}</span> de{' '}
+                <span className="font-semibold text-gray-700">{totalPages}</span>
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="h-8 w-8 p-0 border-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   )
-}
+})
+
+MaintenancePerformanceGrid.displayName = 'MaintenancePerformanceGrid'
