@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExecutionContext, CallHandler, HttpException, HttpStatus } from '@nestjs/common';
 import { of, throwError } from 'rxjs';
-import { ResponseInterceptor } from '../response.interceptor';
+import { ResponseInterceptor } from './interceptors/response.interceptor';
 
 describe('ResponseInterceptor', () => {
   let interceptor: ResponseInterceptor<any>;
