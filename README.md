@@ -1,4 +1,4 @@
-# 🏭 Sistema de Indicadores de Performance de Manutenção
+# 🏭 Sistema de Indicadores de Performance de Manutenção 
 
 <div align="center">
 
