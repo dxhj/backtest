@@ -108,7 +108,7 @@ O sistema calcula automaticamente os seguintes KPIs da indústria de manutençã
 
 ```
 backtest/
-├── back/                          # Backend NestJS
+├── api/                           # Backend NestJS (API)
 │   ├── src/
 │   │   ├── modules/
 │   │   │   ├── auth/              # Módulo de autenticação
@@ -174,7 +174,7 @@ cd backtest
 
 2. **Configure o Backend**
 ```bash
-cd back
+cd api
 npm install
 
 # Configure as variáveis de ambiente
@@ -221,7 +221,7 @@ NEXT_PUBLIC_API_URL=http://localhost:4200/v1
 
 **Terminal 1 - Backend:**
 ```bash
-cd back
+cd api
 npm run start:dev
 ```
 Backend rodando em: `http://localhost:4200`
@@ -237,7 +237,7 @@ Frontend rodando em: `http://localhost:3000`
 
 **Backend:**
 ```bash
-cd back
+cd api
 npm run build
 npm run start:prod
 ```
@@ -336,7 +336,7 @@ Authorization: Bearer <token>
 ### Backend
 
 ```bash
-cd back
+cd api
 
 # Executar todos os testes
 npm test
@@ -395,10 +395,10 @@ O sistema utiliza as seguintes tabelas do banco de dados:
 
 ### Schema Prisma
 
-O schema está localizado em `back/prisma/schema.prisma`. Para visualizar o banco:
+O schema está localizado em `api/prisma/schema.prisma`. Para visualizar o banco:
 
 ```bash
-cd back
+cd api
 npx prisma studio
 ```
 
@@ -456,7 +456,7 @@ Desenvolvido com ❤️ usando NestJS e Next.js
 
 ## 📚 Documentação Adicional
 
-- [Documentação do Backend](./back/README.md)
+- [Documentação do Backend](./api/README.md)
 - [Documentação do Frontend](./front/README.md)
 - [NestJS Documentation](https://docs.nestjs.com)
 - [Next.js Documentation](https://nextjs.org/docs)
