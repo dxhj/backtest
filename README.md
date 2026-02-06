@@ -132,7 +132,7 @@ backtest/
 │   │   └── schema.prisma          # Schema do banco de dados
 │   └── test/                      # Testes E2E
 │
-└── front/                         # Frontend Next.js
+└── web/                           # Frontend Next.js
     ├── src/
     │   ├── app/                   # App Router (Next.js 14)
     │   │   ├── layout.tsx
@@ -201,7 +201,7 @@ npx prisma migrate dev
 
 3. **Configure o Frontend**
 ```bash
-cd ../front
+cd ../web
 npm install
 
 # Configure as variáveis de ambiente (opcional)
@@ -228,7 +228,7 @@ Backend rodando em: `http://localhost:4200`
 
 **Terminal 2 - Frontend:**
 ```bash
-cd front
+cd web
 npm run dev
 ```
 Frontend rodando em: `http://localhost:3000`
@@ -244,7 +244,7 @@ npm run start:prod
 
 **Frontend:**
 ```bash
-cd front
+cd web
 npm run build
 npm start
 ```
@@ -356,7 +356,7 @@ npm run test:e2e
 ### Frontend
 
 ```bash
-cd front
+cd web
 
 # Executar todos os testes
 npm test
@@ -457,7 +457,7 @@ Desenvolvido com ❤️ usando NestJS e Next.js
 ## 📚 Documentação Adicional
 
 - [Documentação do Backend](./api/README.md)
-- [Documentação do Frontend](./front/README.md)
+- [Documentação do Frontend](./web/README.md)
 - [NestJS Documentation](https://docs.nestjs.com)
 - [Next.js Documentation](https://nextjs.org/docs)
 - [Prisma Documentation](https://www.prisma.io/docs)
